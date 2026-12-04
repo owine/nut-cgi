@@ -1,5 +1,5 @@
 # Multi-stage build for minimal runtime image
-FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS builder
+FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS builder
 
 # NUT release to build from source, and the SHA256 of its release tarball.
 # NUT_VERSION is the upstream git tag, v prefix included: Renovate's
@@ -14,7 +14,7 @@ ARG NUT_SHA256=18bf32e59eb764b13da3c4fa70384926d7fa584cb31d2fe7f137a570633eeec1
 
 # Install build dependencies for NUT compilation
 # Note: autoconf/automake/libtool are NOT needed — release tarballs ship pre-generated configure
-# Package versions are pinned to Alpine 3.24 repository versions
+# Package versions are pinned to Alpine 3.25 repository versions
 RUN apk add --no-cache \
     build-base=0.5-r4 \
     gd-dev=2.3.3-r10 \
@@ -76,7 +76,7 @@ RUN /usr/local/bin/strip-w3c-badges.sh /build/rootfs/etc/nut/upsstats*.html*
 # ============================================================================
 # Runtime Stage - Minimal footprint
 # ============================================================================
-FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 
 # Image metadata
 LABEL org.opencontainers.image.title="nut-cgi" \
@@ -86,14 +86,9 @@ LABEL org.opencontainers.image.title="nut-cgi" \
       org.opencontainers.image.licenses="MIT"
 
 # Install runtime dependencies
-# Package versions are pinned to Alpine 3.24 repository versions.
+# Package versions are pinned to Alpine 3.25 repository versions.
 # Direct deps (lighttpd, curl, gd) are pinned. Other transitive packages are left
 # to apk, which installs the repo's current build.
-#
-# zlib is a temporary pin: the base image ships 1.3.2-r1, the repo has 1.4-r0
-# (CVE-2026-4738), and apk won't upgrade a package already in the base on its
-# own. Drop it once build.yml's "Flag apk pins the base image already satisfies"
-# step warns that the base has caught up.
 #
 # APK_CLOSURE is a cache key, not a setting: CI passes a hash of the package
 # set this `apk add` resolves to today (see build.yml). The RUN below doesn't
@@ -105,8 +100,7 @@ ARG APK_CLOSURE=
 RUN apk add --no-cache \
     lighttpd=1.4.85-r0 \
     curl=8.23.0-r0 \
-    gd=2.3.3-r10 \
-    zlib=1.4-r0 && \
+    gd=2.3.3-r10 && \
     # Verify installations
     lighttpd -v && \
     curl --version

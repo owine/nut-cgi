@@ -29,4 +29,4 @@ jobs:
       # Both stages' pins are checked; each platform leg builds both natively.
       dockerfile: Dockerfile
       # Must match branch= in the apk registryUrls in .github/renovate.json.
-      alpine-branch: v3.24
+      alpine-branch: v3.25

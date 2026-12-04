@@ -177,11 +177,12 @@ Renovate bot automatically manages updates with this strategy:
 All auto-merges require passing CI/CD checks.
 
 **Alpine version bump procedure:** When upgrading Alpine across a minor release (3.X → 3.Y),
-update all three in the same PR:
+update all four in the same PR:
 1. The `FROM alpine:` base image tag and digest in `Dockerfile`
 2. All APK package version pins in `Dockerfile` (query new versions with `apk policy`)
 3. The `branch=v3.X` in the `apk` datasource's `registryUrls` in `.github/renovate.json` (→ `branch=v3.Y`) —
    it must match the base image, or Renovate will propose pins from the old release line
+4. `alpine-branch:` in `.github/workflows/apk-arch-rerun.yml` (→ `v3.Y`), which must match item 3
 
 ### Automated Releases
 
