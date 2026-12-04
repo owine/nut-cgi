@@ -237,7 +237,7 @@ jobs:
               done
             done') || out=PINCHECK-UNAVAILABLE
           printf '%s\n' "$out"
-          if printf '%s\n' "$out" | grep -qx PINCHECK-UNAVAILABLE; then
+          if grep -qx PINCHECK-UNAVAILABLE <<<"$out"; then
             echo "::warning file=Dockerfile::apk pin check skipped: apk update or docker run failed"
             echo "ok=false" >> "$GITHUB_OUTPUT"
             exit 0
@@ -449,15 +449,15 @@ jobs:
           echo "Verifying HTTP headers..."
           headers=$(curl -sI http://localhost:8080/upsstats.cgi)
           echo "$headers"
-          if ! echo "$headers" | grep -qi "Content-Type"; then
+          if ! grep -qi "Content-Type" <<<"$headers"; then
             echo "ERROR: Missing Content-Type header"
             exit 1
           fi
-          if ! echo "$headers" | grep -qi "X-Content-Type-Options: nosniff"; then
+          if ! grep -qi "X-Content-Type-Options: nosniff" <<<"$headers"; then
             echo "ERROR: Missing X-Content-Type-Options header"
             exit 1
           fi
-          if ! echo "$headers" | grep -qi "X-Frame-Options: DENY"; then
+          if ! grep -qi "X-Frame-Options: DENY" <<<"$headers"; then
             echo "ERROR: Missing X-Frame-Options header"
             exit 1
           fi
@@ -491,7 +491,7 @@ jobs:
           fi
           csp=$(curl -sI http://localhost:8080/upsstats.cgi | grep -i '^Content-Security-Policy:')
           for directive in "form-action 'self'" "base-uri 'none'"; do
-            if ! printf '%s' "$csp" | grep -qF "$directive"; then
+            if ! grep -qF -- "$directive" <<<"$csp"; then
               echo "ERROR: CSP missing ${directive}: ${csp}"
               exit 1
             fi
