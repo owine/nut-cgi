@@ -5,6 +5,15 @@
 # `unable to select packages`. The logic lives in owine/renovate-config's
 # reusable workflow; see its README, "apk architecture lag".
 #
+# Renovate pins the caller by digest and soaks each bump for 3 days; to pick
+# up a change now, tick it under the Dependency Dashboard's Pending Status
+# Checks.
+#
+# The workflow reads the Alpine line from the Dockerfile at each PR head, so
+# there is no line to keep in step here. A run fails red if the default
+# branch's Dockerfile names no Alpine line, or two. Two stages naming
+# different lines would trip that, so the stages must cross a line together.
+#
 # Scheduled and manual only: it never runs on PRs, so it is not part of
 # ci-pass or any required check.
 name: apk arch-lag rerun
@@ -28,5 +37,3 @@ jobs:
       workflow: build.yml
       # Both stages' pins are checked; each platform leg builds both natively.
       dockerfile: Dockerfile
-      # Must match branch= in the apk registryUrls in .github/renovate.json.
-      alpine-branch: v3.25
