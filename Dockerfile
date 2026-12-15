@@ -18,7 +18,7 @@ ARG NUT_SHA256=18bf32e59eb764b13da3c4fa70384926d7fa584cb31d2fe7f137a570633eeec1
 RUN apk add --no-cache \
     build-base=0.5-r4 \
     gd-dev=2.3.3-r10 \
-    curl=8.23.0-r0
+    curl=8.24.0-r0
 
 # Download, verify against the pinned checksum, and extract NUT source
 WORKDIR /build
@@ -99,7 +99,7 @@ LABEL org.opencontainers.image.title="nut-cgi" \
 ARG APK_CLOSURE=
 RUN apk add --no-cache \
     lighttpd=1.4.85-r0 \
-    curl=8.23.0-r0 \
+    curl=8.24.0-r0 \
     gd=2.3.3-r10 && \
     # Verify installations
     lighttpd -v && \
