@@ -1,5 +1,5 @@
 # Multi-stage build for minimal runtime image
-FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS builder
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS builder
 
 # NUT release to build from source, and the SHA256 of its release tarball.
 # NUT_VERSION is the upstream git tag, v prefix included: Renovate's
@@ -76,7 +76,7 @@ RUN /usr/local/bin/strip-w3c-badges.sh /build/rootfs/etc/nut/upsstats*.html*
 # ============================================================================
 # Runtime Stage - Minimal footprint
 # ============================================================================
-FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 # Image metadata
 LABEL org.opencontainers.image.title="nut-cgi" \
