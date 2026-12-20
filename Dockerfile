@@ -97,10 +97,18 @@ LABEL org.opencontainers.image.title="nut-cgi" \
 # value re-runs this RUN and the steps after it; the builder stage stays cached.
 # Empty for local builds, which keep plain layer caching.
 ARG APK_CLOSURE=
+# Temporary pull-forward pins for CVE-2026-124747: alpine:3.25.1 ships busybox
+# 1.38.0-r9, and the fix is in r12 (r13 also fixes CVE-2026-38753 and -38755).
+# busybox-binsh and ssl_client require the exact busybox version, so all three
+# move together. Drop them once the base ships >= r13 (r12 would bring back
+# CVE-2026-38755); the apk-pin-satisfied issue will flag when that happens.
 RUN apk add --no-cache \
     lighttpd=1.4.85-r0 \
     curl=8.24.0-r0 \
-    gd=2.3.3-r10 && \
+    gd=2.3.3-r10 \
+    busybox=1.38.0-r13 \
+    busybox-binsh=1.38.0-r13 \
+    ssl_client=1.38.0-r13 && \
     # Verify installations
     lighttpd -v && \
     curl --version
