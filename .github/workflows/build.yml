@@ -67,7 +67,12 @@ jobs:
   # add it to the filter's `if:` so `image` is never left empty (empty ==
   # silent skip, the very failure mode this job exists to prevent).
   changes:
-    runs-on: ubuntu-26.04
+    # A light API/shell job (paths-filter reads the PR's files through the
+    # API), so it runs on the 1-vCPU ubuntu-slim container. That label floats
+    # (no OS version in it), and Renovate deliberately doesn't track it. Slim
+    # kills a job at 15 min.
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
     # dorny/paths-filter lists the PR's changed files through the API on
     # pull_request events, which needs pull-requests: read.
     permissions:
@@ -750,7 +755,10 @@ jobs:
     name: apk pin issue
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-26.04
+    # A light API/shell job (gh, jq), so it runs on the 1-vCPU ubuntu-slim
+    # container. That label floats (no OS version in it), and Renovate
+    # deliberately doesn't track it. Slim kills a job at 15 min.
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
       contents: read # checkout; a job's permissions replace the workflow's
@@ -777,7 +785,10 @@ jobs:
   ci-pass:
     needs: [changes, build, merge, test, scan, promote]
     if: always()
-    runs-on: ubuntu-26.04
+    # A light shell job (jq): ubuntu-slim, a floating label Renovate
+    # deliberately doesn't track. Keep the job name; it's the required check.
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
     # Reads only `needs.*.result` from expression context; no API access.
     permissions: {}
     steps:
