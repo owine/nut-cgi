@@ -564,6 +564,132 @@ jobs:
           curl --fail --max-time 10 http://localhost:8080/upsstats.cgi
           echo "Read-only filesystem test passed"
 
+      # The override steps below cover entrypoint.sh's rewrite branches. Each
+      # runs its own container on its own port; the Cleanup step removes them
+      # all with if: always(), so a failed assertion never leaks a container.
+      - name: Test ENABLE_UPSSET=true unblocks upsset.cgi (read-only rootfs)
+        run: |
+          echo "Testing ENABLE_UPSSET=true with a read-only root filesystem..."
+          # The rewritten config is written to /tmp, so this is the deployment
+          # shape the override path must survive: read-only rootfs + tmpfs /tmp.
+          docker run -d \
+            --name nut-cgi-upsset \
+            --read-only \
+            --tmpfs /tmp \
+            -e ENABLE_UPSSET=true \
+            -p 8081:80 \
+            -v "$(pwd)/hosts.conf:/etc/nut/hosts.conf:ro" \
+            nut-cgi:test
+          timeout 30 sh -c 'until curl -sf -o /dev/null http://localhost:8081/upsstats.cgi; do sleep 1; done'
+
+          status=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8081/upsset.cgi)
+          if [ "$status" != "200" ]; then
+            echo "ERROR: upsset.cgi should return 200 with ENABLE_UPSSET=true, got $status"
+            exit 1
+          fi
+          # 200 alone could be any page; NUT's own secure-mode refusal proves
+          # the request reached upsset.cgi itself.
+          body=$(curl -s http://localhost:8081/upsset.cgi)
+          if ! grep -qF "Secure mode has not been enabled in upsset.conf" <<<"$body"; then
+            echo "ERROR: upsset.cgi response did not come from upsset.cgi: $body"
+            exit 1
+          fi
+          echo "upsset.cgi reachable with ENABLE_UPSSET=true (HTTP 200)"
+          docker rm -f nut-cgi-upsset
+
+      - name: Test CSP_POLICY=none omits the CSP header
+        run: |
+          echo "Testing CSP_POLICY=none..."
+          docker run -d \
+            --name nut-cgi-csp-none \
+            -e CSP_POLICY=none \
+            -p 8082:80 \
+            -v "$(pwd)/hosts.conf:/etc/nut/hosts.conf:ro" \
+            nut-cgi:test
+          timeout 30 sh -c 'until curl -sf -o /dev/null http://localhost:8082/upsstats.cgi; do sleep 1; done'
+
+          headers=$(curl -sI http://localhost:8082/upsstats.cgi)
+          echo "$headers"
+          if grep -qi '^Content-Security-Policy:' <<<"$headers"; then
+            echo "ERROR: CSP_POLICY=none should send no Content-Security-Policy header"
+            exit 1
+          fi
+          # Dropping the CSP line must not take the rest of the header block with it.
+          if ! grep -qi "X-Frame-Options: DENY" <<<"$headers"; then
+            echo "ERROR: X-Frame-Options header missing after CSP removal"
+            exit 1
+          fi
+          echo "No CSP header sent with CSP_POLICY=none"
+          docker rm -f nut-cgi-csp-none
+
+      - name: Test custom CSP_POLICY is sent verbatim (read-only rootfs)
+        run: |
+          echo "Testing custom CSP_POLICY..."
+          policy="default-src 'self'; img-src 'self' data:"
+          docker run -d \
+            --name nut-cgi-csp-custom \
+            --read-only \
+            --tmpfs /tmp \
+            -e CSP_POLICY="$policy" \
+            -p 8083:80 \
+            -v "$(pwd)/hosts.conf:/etc/nut/hosts.conf:ro" \
+            nut-cgi:test
+          timeout 30 sh -c 'until curl -sf -o /dev/null http://localhost:8083/upsstats.cgi; do sleep 1; done'
+
+          csp=$(curl -sI http://localhost:8083/upsstats.cgi | tr -d '\r' | grep -i '^Content-Security-Policy:' || true)
+          count=$(grep -c . <<<"$csp" || true)
+          if [ "$count" != "1" ]; then
+            echo "ERROR: expected exactly one CSP header, got $count: $csp"
+            exit 1
+          fi
+          value=${csp#*: }
+          if [ "$value" != "$policy" ]; then
+            echo "ERROR: CSP header mismatch"
+            echo "  expected: $policy"
+            echo "  got:      $value"
+            exit 1
+          fi
+          echo "CSP header matches CSP_POLICY exactly: $value"
+          docker rm -f nut-cgi-csp-custom
+
+      - name: Test CSP_POLICY with unsafe characters is rejected
+        run: |
+          echo "Testing CSP_POLICY rejection of double quotes, backslashes and newlines..."
+          nl=$'\n'
+          check_rejected() {
+            label=$1 policy=$2 message=$3
+            name="nut-cgi-csp-reject-${label}"
+            docker run -d \
+              --name "$name" \
+              -e CSP_POLICY="$policy" \
+              -v "$(pwd)/hosts.conf:/etc/nut/hosts.conf:ro" \
+              nut-cgi:test
+            # A container that failed to reject would run lighttpd forever.
+            if ! code=$(timeout 30 docker wait "$name"); then
+              echo "ERROR: [$label] container did not exit; CSP_POLICY was not rejected"
+              exit 1
+            fi
+            logs=$(docker logs "$name" 2>&1)
+            echo "[$label] exit code: $code"
+            echo "[$label] logs: $logs"
+            if [ "$code" = "0" ]; then
+              echo "ERROR: [$label] container should exit non-zero"
+              exit 1
+            fi
+            # Match the entrypoint's own message: lighttpd also exits non-zero on
+            # an unparseable config, which would mask a missing guard.
+            if ! grep -qF "entrypoint: ${message}" <<<"$logs"; then
+              echo "ERROR: [$label] logs missing 'entrypoint: ${message}'"
+              exit 1
+            fi
+            docker rm -f "$name"
+          }
+          check_rejected quote "default-src 'self\"" "CSP_POLICY must not contain double quotes"
+          check_rejected backslash "default-src 'self'\\" "CSP_POLICY must not contain backslashes"
+          check_rejected newline "default-src 'self'${nl}server.port = 81" \
+            "CSP_POLICY must not contain newlines or other control characters"
+          echo "Unsafe CSP_POLICY values rejected by the entrypoint"
+
       - name: Show container logs on failure
         if: failure()
         run: |
@@ -571,11 +697,16 @@ jobs:
           docker logs nut-cgi-test
           echo "=== Container inspect ==="
           docker inspect nut-cgi-test
+          for name in $(docker ps -a --filter 'name=^nut-cgi-(upsset|csp-)' --format '{{.Names}}'); do
+            echo "=== Logs: $name ==="
+            docker logs "$name" 2>&1
+          done
 
       - name: Cleanup
         if: always()
         run: |
           docker rm -f nut-cgi-test || true
+          docker ps -aq --filter 'name=^nut-cgi-(upsset|csp-)' | xargs -r docker rm -f || true
           rm -f hosts.conf
 
   scan:
