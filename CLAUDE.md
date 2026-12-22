@@ -380,29 +380,6 @@ This project is forked from `danielb7390/nut-cgi` with these improvements:
 
 The migration maintains backward compatibility with `hosts.conf` format and UPS monitoring functionality.
 
-## Semantic Versioning Policy
-
-The draft's version bump is determined automatically by release-drafter from PR-title conventional commit prefixes
-(see [Conventional Commit Standards](#conventional-commit-standards) above).
-
-**Patch (v1.0.x):**
-- Alpine package updates within same minor version
-- Security fixes (CVE patches)
-- Health check refinements
-- Documentation updates
-
-**Minor (v1.x.0):**
-- Alpine minor version updates (3.X → 3.Y)
-- New features (additional health check options)
-- Non-breaking configuration enhancements
-- Lighttpd configuration improvements
-
-**Major (vx.0.0):**
-- Breaking configuration changes
-- Alpine major version updates (3.x → 4.x)
-- Incompatible API/interface changes
-- Changes requiring compose file modifications
-
 ## Troubleshooting Common Issues
 
 ### Container unhealthy
