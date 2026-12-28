@@ -30,7 +30,7 @@ permissions:
 
 jobs:
   rerun:
-    uses: owine/renovate-config/.github/workflows/apk-arch-rerun.yml@0ce37f35ed036d08cef49a2525904b85cd1b9eef # main
+    uses: owine/renovate-config/.github/workflows/apk-arch-rerun.yml@5bfe50e0328b140a86e8339f368b0cfd8587b3cd # main
     with:
       # build.yml builds linux/amd64 and linux/arm64 natively on every PR that
       # touches the image (docs-only PRs skip it; apk pin bumps never do).
