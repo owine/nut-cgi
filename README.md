@@ -285,7 +285,7 @@ docker run --rm -p 8000:80 nut-cgi:test
 GitHub Actions workflows:
 
 - **Lint** (`lint.yml`): Dockerfile (hadolint), shell scripts (shellcheck), YAML
-  (yamllint), and GitHub Actions (actionlint)
+  (yamllint), and GitHub Actions (arbitre)
 - **Build** (`build.yml`): Multi-arch builds, publish to GHCR, then Trivy scanning
   and functional tests before promoting tags
 - **Release Drafter** (`release-drafter.yml`): Keeps a draft GitHub Release up to
